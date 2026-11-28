@@ -1,0 +1,13 @@
+{
+  "reflection": [
+    {
+      "type": "com.guicedee.guicedservlets.openapi.implementations.OpenAPIProvider",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    }
+  ]
+}
