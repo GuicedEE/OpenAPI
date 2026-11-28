@@ -1,7 +1,7 @@
 # GuicedEE OpenAPI
 
 [![Build](https://github.com/GuicedEE/OpenAPI/actions/workflows/build.yml/badge.svg)](https://github.com/GuicedEE/OpenAPI/actions/workflows/build.yml)
-[![Maven Central](https://img.shields.io/maven-central/v/com.guicedee/openapi)](https://central.sonatype.com/artifact/com.guicedee/openapi)
+[![Maven Central](https://img.shields.io/maven-central/v/guiced.net/openapi)](https://central.sonatype.com/artifact/guiced.net/openapi)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue)](https://www.apache.org/licenses/LICENSE-2.0)
 
 ![Java 25+](https://img.shields.io/badge/Java-25%2B-green)
@@ -25,7 +25,7 @@ evidence and existing limitations.
 
 ```xml
 <dependency>
-  <groupId>com.guicedee</groupId>
+  <groupId>guiced.net</groupId>
   <artifactId>openapi</artifactId>
 </dependency>
 ```
@@ -34,7 +34,7 @@ evidence and existing limitations.
 <summary>Gradle (Kotlin DSL)</summary>
 
 ```kotlin
-implementation("com.guicedee:openapi:2.4.1")
+implementation("guiced.net:openapi:2.6.0")
 ```
 </details>
 
@@ -42,7 +42,7 @@ implementation("com.guicedee:openapi:2.4.1")
 >
 > ```xml
 > <dependency>
->   <groupId>com.guicedee</groupId>
+>   <groupId>guiced.net</groupId>
 >   <artifactId>swagger-ui</artifactId>
 > </dependency>
 > ```
