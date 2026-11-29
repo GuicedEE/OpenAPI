@@ -9,7 +9,7 @@ Versioner updates were preserved and excluded from the migration commits.
 
 The shared Swagger version is now **3.0.0 final** from Maven Central, replacing
 the timestamped snapshot. All six managed artifacts resolve to `3.0.0`, and the
-wrapper no longer declares the Sonatype snapshot repository. GuicedEE artifact
+wrapper no longer declares the Sonatype snapshot repository. Guiced artifact
 versions remain `2.4.2`; the wrapper module name and integration APIs are unchanged.
 
 Validated with Java 25 and the pinned Maven 4.0.0-rc-7 wrapper:
@@ -37,7 +37,7 @@ These checks establish local compatibility, not publication or deployment.
 
 ## Dependency and integration changes
 
-The GuicedEE Swagger BOM now manages `io.swagger.core.v3` instead of the
+The Guiced Swagger BOM now manages `io.swagger.core.v3` instead of the
 `io.github.vpelikh` fork. All six entries use the official timestamped snapshot
 `3.0.0-20261023.100341-12`. The final 3.0.0 release was not available on Maven
 Central when this migration was validated. The snapshot repository is declared
@@ -48,7 +48,7 @@ The REST artifact is `swagger-rest`, annotations are `swagger-annotations`, and
 the servlet initializer is `swagger-rest-servlet-initializer`. REST implementation
 packages changed from `io.swagger.v3.jaxrs2` to `io.swagger.v3.rest`. The reader,
 scanner exclusions, logging category, module exports/opens, and extension SPI now
-use these names. GuicedEE's own module names and Swagger annotations remain the
+use these names. Guiced's own module names and Swagger annotations remain the
 same.
 
 The wrapper explicitly publishes its ClassGraph dependency and embeds SnakeYAML

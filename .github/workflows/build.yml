@@ -1,4 +1,4 @@
-name: GuicedEE OpenAPI
+name: Guiced OpenAPI
 on:
   workflow_dispatch:
     inputs:

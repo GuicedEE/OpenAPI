@@ -1,4 +1,4 @@
-# GuicedEE OpenAPI
+# Guiced OpenAPI
 
 [![Build](https://github.com/GuicedEE/OpenAPI/actions/workflows/build.yml/badge.svg)](https://github.com/GuicedEE/OpenAPI/actions/workflows/build.yml)
 [![Maven Central](https://img.shields.io/maven-central/v/guiced.net/openapi)](https://central.sonatype.com/artifact/guiced.net/openapi)
@@ -8,7 +8,7 @@
 ![Guice 7](https://img.shields.io/badge/Guice-7%2B-green)
 ![Vert.X 5](https://img.shields.io/badge/Vert.x-5%2B-green)
 
-Automatic **OpenAPI 3.1 spec generation and serving** for the [GuicedEE](https://github.com/GuicedEE) / Vert.x stack.
+Automatic **OpenAPI 3.1 spec generation and serving** for the [Guiced](https://github.com/GuicedEE) / Vert.x stack.
 Add the dependency, annotate your Jakarta REST resources, and the module scans them at startup — `/openapi.json` and `/openapi.yaml` are live with zero configuration.
 
 Built on [Swagger Core 3 (Jackson 3, OpenAPI 3.1)](https://github.com/swagger-api/swagger-core) · [Vert.x 5](https://vertx.io/) · [Google Guice](https://github.com/google/guice) · JPMS module `com.guicedee.openapi` · Java 25+
@@ -16,7 +16,7 @@ Built on [Swagger Core 3 (Jackson 3, OpenAPI 3.1)](https://github.com/swagger-ap
 The Swagger wrapper uses the official `io.swagger.core.v3` **3.0.0 final** artifacts from Maven Central
 ([upstream Jackson 3 discussion](https://github.com/swagger-api/swagger-core/issues/4991)).
 REST integration classes now use `io.swagger.v3.rest`; Swagger annotation packages and
-the GuicedEE module names are unchanged.
+the Guiced module names are unchanged.
 
 See the [migration validation notes](docs/swagger-core-3-migration.md) for build
 evidence and existing limitations.
@@ -62,7 +62,7 @@ implementation("guiced.net:openapi:2.7.0-SNAPSHOT")
 
 **Step 1** — Add the dependency (see [Installation](#-installation)).
 
-**Step 2** — Annotate a GuicedEE REST resource:
+**Step 2** — Annotate a Guiced REST resource:
 
 ```java
 @Path("/hello")
@@ -77,7 +77,7 @@ public class HelloResource {
 }
 ```
 
-**Step 3** — Bootstrap GuicedEE:
+**Step 3** — Bootstrap Guiced:
 
 ```java
 IGuiceContext.instance().inject();
@@ -307,7 +307,7 @@ This is the same cached instance used by the `/openapi.json` and `/openapi.yaml`
 flowchart LR
     com_guicedee_openapi["com.guicedee.openapi"]
     com_guicedee_openapi --> com_guicedee_vertx_web["com.guicedee.vertx.web<br/>Vert.x Web + Router SPI"]
-    com_guicedee_openapi --> com_guicedee_client["com.guicedee.client<br/>GuicedEE SPI contracts"]
+    com_guicedee_openapi --> com_guicedee_client["com.guicedee.client<br/>Guiced SPI contracts"]
     com_guicedee_openapi --> com_guicedee_modules_services_openapi["com.guicedee.modules.services.openapi<br/>Swagger Core OpenAPI models"]
     com_guicedee_openapi --> com_guicedee_jsonrepresentation["com.guicedee.jsonrepresentation<br/>Shared ObjectMapper"]
     com_guicedee_openapi --> com_fasterxml_jackson_databind["com.fasterxml.jackson.databind<br/>Jackson"]
@@ -340,7 +340,7 @@ The module:
 
 ## 🧪 Testing
 
-The test suite bootstraps GuicedEE, starts the Vert.x HTTP server, and verifies the spec endpoints:
+The test suite bootstraps Guiced, starts the Vert.x HTTP server, and verifies the spec endpoints:
 
 ```java
 IGuiceContext.instance().inject();
