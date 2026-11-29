@@ -15,12 +15,10 @@ import io.swagger.v3.rest.Reader;
  * round trips. Advanced configurations retain the upstream initialization path.
  * The generated model and both output codecs are still built during startup.
  */
-final class GuicedOpenApiContext extends GenericOpenApiContext<GuicedOpenApiContext>
-{
+final class GuicedOpenApiContext extends GenericOpenApiContext<GuicedOpenApiContext> {
     private final boolean standardConfiguration;
 
-    GuicedOpenApiContext(OpenAPIConfiguration configuration)
-    {
+    GuicedOpenApiContext(OpenAPIConfiguration configuration) {
         setOpenApiConfiguration(configuration);
         standardConfiguration = configuration.getClass() == SwaggerConfiguration.class
                 && configuration.getOpenAPI() == null
@@ -29,7 +27,8 @@ final class GuicedOpenApiContext extends GenericOpenApiContext<GuicedOpenApiCont
                 && configuration.getReaderClass() == null
                 && configuration.getScannerClass() == null
                 && configuration.getObjectMapperProcessorClass() == null
-                && (configuration.getModelConverterClasses() == null || configuration.getModelConverterClasses().isEmpty())
+                && (configuration.getModelConverterClasses() == null
+                        || configuration.getModelConverterClasses().isEmpty())
                 && !Boolean.TRUE.equals(configuration.isSortOutput())
                 && !Boolean.TRUE.equals(configuration.isConvertToOpenAPI31())
                 && (configuration.getCacheTTL() == null || configuration.getCacheTTL() < 0);
@@ -37,14 +36,11 @@ final class GuicedOpenApiContext extends GenericOpenApiContext<GuicedOpenApiCont
     }
 
     @Override
-    public GuicedOpenApiContext init() throws OpenApiConfigurationException
-    {
+    public GuicedOpenApiContext init() throws OpenApiConfigurationException {
         OpenAPIConfiguration configuration = getOpenApiConfiguration();
-        if (!standardConfiguration || getParent() != null)
-        {
+        if (!standardConfiguration || getParent() != null) {
             // Conversion also needs 3.1 output codecs when the reader targets 3.0.
-            if (Boolean.TRUE.equals(configuration.isConvertToOpenAPI31()))
-            {
+            if (Boolean.TRUE.equals(configuration.isConvertToOpenAPI31())) {
                 setOutputJsonMapper(Json31.mapper());
                 setOutputYamlMapper(Yaml31.mapper());
             }
@@ -66,10 +62,8 @@ final class GuicedOpenApiContext extends GenericOpenApiContext<GuicedOpenApiCont
         return this;
     }
 
-    private static final class ConfigurationReader extends Reader
-    {
-        ConfigurationReader(OpenAPIConfiguration configuration)
-        {
+    private static final class ConfigurationReader extends Reader {
+        ConfigurationReader(OpenAPIConfiguration configuration) {
             // This configuration belongs to one eager provider. There is no
             // caller-owned seed model to clone, nor custom response/version
             // initialization to perform. Reader only reads these settings.

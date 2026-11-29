@@ -16,58 +16,54 @@ import java.time.temporal.ChronoUnit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.fail;
 
-public class RestEasyModuleTest
-{
+public class RestEasyModuleTest {
 
-	@Test
-	public void configureServlets() throws Exception
-	{
+    @Test
+    public void configureServlets() throws Exception {
 
-		System.out.println("Starting...");
-		IGuiceContext.instance()
-					 .inject();
+        System.out.println("Starting...");
+        IGuiceContext.instance().inject();
 
-		//Do stuff
-		HttpClient client = HttpClient.newBuilder()
-		                              .connectTimeout(Duration.of(5, ChronoUnit.SECONDS))
-		                              .build();
-		HttpResponse response = client.send(HttpRequest.newBuilder()
-		                                  .GET()
-		                                  .uri(new URI("http://localhost:8080/openapi.json"))
-		                                  .build(),
-		                       HttpResponse.BodyHandlers.ofString());
-		
-		System.out.println("Response from openapi.json - " + response);
-		System.out.println("Response from openapi.json - " + response.body());
+        // Do stuff
+        HttpClient client = HttpClient.newBuilder()
+                .connectTimeout(Duration.of(5, ChronoUnit.SECONDS))
+                .build();
+        HttpResponse response = client.send(
+                HttpRequest.newBuilder()
+                        .GET()
+                        .uri(new URI("http://localhost:8080/openapi.json"))
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
 
-		assertEquals(200, response.statusCode(), "Hello World Rest not available");
-		String resp = response.body()
-		                      .toString();
-		OpenAPI jsonSpec = Json31.mapper().readValue(resp, OpenAPI.class);
-		
-		if (!resp.contains("\"openapi\" :"))
-		{
-			fail("Open API Swagger not available");
-		}
-		
-		response = client.send(HttpRequest.newBuilder()
-										.GET()
-										.uri(new URI("http://localhost:8080/openapi.yaml"))
-										.build(),
-						HttpResponse.BodyHandlers.ofString());
-		
-		System.out.println("Response from openapi.yaml - " + response);
-		System.out.println("Response from openapi.yaml - " + response.body());
-		assertEquals(200, response.statusCode(), "OpenAPI YAML endpoint not available");
-		OpenAPI yamlSpec = Yaml31.mapper().readValue(response.body().toString(), OpenAPI.class);
-		assertEquals(jsonSpec.getOpenapi(), yamlSpec.getOpenapi());
-		assertEquals(Json31.mapper().valueToTree(jsonSpec), Json31.mapper().valueToTree(yamlSpec));
-		
-		//undertow.stop();
-	}
+        System.out.println("Response from openapi.json - " + response);
+        System.out.println("Response from openapi.json - " + response.body());
 
-	public static void main(String[] args) throws Exception
-	{
-		new RestEasyModuleTest().configureServlets();
-	}
+        assertEquals(200, response.statusCode(), "Hello World Rest not available");
+        String resp = response.body().toString();
+        OpenAPI jsonSpec = Json31.mapper().readValue(resp, OpenAPI.class);
+
+        if (!resp.contains("\"openapi\" :")) {
+            fail("Open API Swagger not available");
+        }
+
+        response = client.send(
+                HttpRequest.newBuilder()
+                        .GET()
+                        .uri(new URI("http://localhost:8080/openapi.yaml"))
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+
+        System.out.println("Response from openapi.yaml - " + response);
+        System.out.println("Response from openapi.yaml - " + response.body());
+        assertEquals(200, response.statusCode(), "OpenAPI YAML endpoint not available");
+        OpenAPI yamlSpec = Yaml31.mapper().readValue(response.body().toString(), OpenAPI.class);
+        assertEquals(jsonSpec.getOpenapi(), yamlSpec.getOpenapi());
+        assertEquals(Json31.mapper().valueToTree(jsonSpec), Json31.mapper().valueToTree(yamlSpec));
+
+        // undertow.stop();
+    }
+
+    public static void main(String[] args) throws Exception {
+        new RestEasyModuleTest().configureServlets();
+    }
 }

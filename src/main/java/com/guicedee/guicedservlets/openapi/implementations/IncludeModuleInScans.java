@@ -10,16 +10,14 @@ import java.util.Set;
  * <p>This implementation returns an empty set, relying on default scanning
  * behavior while still registering the module with the SPI.</p>
  */
-public class IncludeModuleInScans implements IGuiceScanModuleInclusions<IncludeModuleInScans>
-{
-	/**
-	 * Returns the module names to include for scan-based discovery.
-	 *
-	 * @return an empty set to indicate no additional modules
-	 */
-	@Override
-	public Set<String> includeModules()
-	{
-		return Set.of();
-	}
+public class IncludeModuleInScans implements IGuiceScanModuleInclusions<IncludeModuleInScans> {
+    /**
+     * Returns the module names to include for scan-based discovery.
+     *
+     * @return an empty set to indicate no additional modules
+     */
+    @Override
+    public Set<String> includeModules() {
+        return Set.of();
+    }
 }

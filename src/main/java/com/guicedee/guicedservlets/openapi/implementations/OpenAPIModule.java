@@ -13,14 +13,12 @@ import io.swagger.v3.oas.models.OpenAPI;
  * Swagger Jackson module), so the shared immutable Jackson 3 mapper does not
  * need to be mutated here.</p>
  */
-public class OpenAPIModule extends AbstractModule implements IGuiceModule<OpenAPIModule>
-{
+public class OpenAPIModule extends AbstractModule implements IGuiceModule<OpenAPIModule> {
     /**
      * Binds the OpenAPI provider.
      */
     @Override
-    protected void configure()
-    {
+    protected void configure() {
         bind(OpenAPI.class).toProvider(OpenAPIProvider.class).asEagerSingleton();
     }
 }

@@ -20,8 +20,7 @@ import java.util.*;
  * and reader, and registers a named context. The resulting model is read once
  * during construction and reused for subsequent injections.</p>
  */
-public class OpenAPIProvider implements Provider<OpenAPI>
-{
+public class OpenAPIProvider implements Provider<OpenAPI> {
     /**
      * Current OpenAPI configuration, possibly updated by SPI contributors.
      */
@@ -38,7 +37,15 @@ public class OpenAPIProvider implements Provider<OpenAPI>
     /**
      * Default file names (classpath or file based) searched for configuration.
      */
-    private static final List<ImmutablePair<String, String>> KNOWN_LOCATIONS = Arrays.asList(new ImmutablePair("classpath", "openapi-configuration.yaml"), new ImmutablePair("classpath", "openapi-configuration.json"), new ImmutablePair("classpath", "openapi.yaml"), new ImmutablePair("classpath", "openapi.json"), new ImmutablePair("file", "openapi-configuration.yaml"), new ImmutablePair("file", "openapi-configuration.json"), new ImmutablePair("file", "openapi.yaml"), new ImmutablePair("file", "openapi.json"));
+    private static final List<ImmutablePair<String, String>> KNOWN_LOCATIONS = Arrays.asList(
+            new ImmutablePair("classpath", "openapi-configuration.yaml"),
+            new ImmutablePair("classpath", "openapi-configuration.json"),
+            new ImmutablePair("classpath", "openapi.yaml"),
+            new ImmutablePair("classpath", "openapi.json"),
+            new ImmutablePair("file", "openapi-configuration.yaml"),
+            new ImmutablePair("file", "openapi-configuration.json"),
+            new ImmutablePair("file", "openapi.yaml"),
+            new ImmutablePair("file", "openapi.json"));
 
     /**
      * Builds the default OpenAPI model and registers the context.
@@ -48,14 +55,14 @@ public class OpenAPIProvider implements Provider<OpenAPI>
      *
      * @throws RuntimeException if the OpenAPI context cannot initialize
      */
-    public OpenAPIProvider()
-    {
+    public OpenAPIProvider() {
         OpenAPIConfiguration configured = loadDefaultConfiguration();
         ServiceLoader<IGuicedSwaggerConfiguration> load = ServiceLoader.load(IGuicedSwaggerConfiguration.class);
-        for (IGuicedSwaggerConfiguration conf : load)
-        {
-            configured = Objects.requireNonNull(conf.config(configured),
-                    "OpenAPI configuration SPI returned null: " + conf.getClass().getName());
+        for (IGuicedSwaggerConfiguration conf : load) {
+            configured = Objects.requireNonNull(
+                    conf.config(configured),
+                    "OpenAPI configuration SPI returned null: "
+                            + conf.getClass().getName());
         }
         configuration = configured;
         GenericOpenApiContext<?> cc = new GuicedOpenApiContext(configuration);
@@ -64,37 +71,27 @@ public class OpenAPIProvider implements Provider<OpenAPI>
         scanner.setConfiguration(configuration);
         cc.setOpenApiScanner(scanner);
 
-        try
-        {
+        try {
             cc.init();
-        }
-        catch (OpenApiConfigurationException e)
-        {
+        } catch (OpenApiConfigurationException e) {
             throw new RuntimeException(e);
         }
         openAPI = cc.read();
     }
 
-    private static OpenAPIConfiguration loadDefaultConfiguration()
-    {
+    private static OpenAPIConfiguration loadDefaultConfiguration() {
         SwaggerConfiguration defaults = new SwaggerConfiguration().openAPI31(true);
-        for (var location : KNOWN_LOCATIONS)
-        {
+        for (var location : KNOWN_LOCATIONS) {
             OpenApiConfigurationLoader loader = LOADERS.get(location.getLeft());
-            if (loader.exists(location.getRight()))
-            {
-                try
-                {
+            if (loader.exists(location.getRight())) {
+                try {
                     OpenAPIConfiguration loaded = loader.load(location.getRight());
-                    if (!(loaded instanceof SwaggerConfiguration swagger))
-                    {
+                    if (!(loaded instanceof SwaggerConfiguration swagger)) {
                         throw new IllegalStateException("Invalid OpenAPI configuration: " + location);
                     }
                     defaults = swagger;
                     break;
-                }
-                catch (IOException e)
-                {
+                } catch (IOException e) {
                     throw new IllegalStateException("Cannot read OpenAPI configuration: " + location, e);
                 }
             }
@@ -125,9 +122,12 @@ public class OpenAPIProvider implements Provider<OpenAPI>
      * @return an optional file name when a default configuration exists
      */
     public static Optional<String> locateDefaultConfiguration() {
-        return KNOWN_LOCATIONS.stream().filter((location) -> {
-            return ((OpenApiConfigurationLoader)LOADERS.get(location.left)).exists((String)location.right);
-        }).findFirst().map(Pair::getValue);
+        return KNOWN_LOCATIONS.stream()
+                .filter((location) -> {
+                    return ((OpenApiConfigurationLoader) LOADERS.get(location.left)).exists((String) location.right);
+                })
+                .findFirst()
+                .map(Pair::getValue);
     }
 
     /**
@@ -136,8 +136,7 @@ public class OpenAPIProvider implements Provider<OpenAPI>
      * @return the OpenAPI instance for this application
      */
     @Override
-    public OpenAPI get()
-    {
+    public OpenAPI get() {
         return openAPI;
     }
 }

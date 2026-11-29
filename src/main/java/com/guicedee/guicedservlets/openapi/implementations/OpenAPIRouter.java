@@ -14,11 +14,9 @@ import io.vertx.ext.web.Router;
  * <p>Registers {@code /openapi.json} and {@code /openapi.yaml} endpoints that
  * serialize the cached {@link OpenAPI} model using the OpenAPI context mappers.</p>
  */
-public class OpenAPIRouter implements VertxRouterConfigurator<OpenAPIRouter>
-{
+public class OpenAPIRouter implements VertxRouterConfigurator<OpenAPIRouter> {
     @Override
-    public Integer sortOrder()
-    {
+    public Integer sortOrder() {
         return Integer.MIN_VALUE + 80;
     }
 
@@ -29,10 +27,8 @@ public class OpenAPIRouter implements VertxRouterConfigurator<OpenAPIRouter>
      * @return the same router instance for chaining
      */
     @Override
-    public Router builder(Router builder)
-    {
-        OpenApiContext openApiContext = OpenApiContextLocator.getInstance()
-                .getOpenApiContext("context");
+    public Router builder(Router builder) {
+        OpenApiContext openApiContext = OpenApiContextLocator.getInstance().getOpenApiContext("context");
 
         builder.get("/openapi.json")
                 // Advertise the standard IANA media type for OpenAPI JSON.
@@ -43,43 +39,33 @@ public class OpenAPIRouter implements VertxRouterConfigurator<OpenAPIRouter>
                 .handler(context -> {
                     var openAPI = IGuiceContext.get(OpenAPI.class);
                     String output = null;
-                    try
-                    {
-                        output = openApiContext.getOutputJsonMapper()
+                    try {
+                        output = openApiContext
+                                .getOutputJsonMapper()
                                 .writerWithDefaultPrettyPrinter()
                                 .writeValueAsString(openAPI);
-                    }
-                    catch (JacksonException e)
-                    {
+                    } catch (JacksonException e) {
                         throw new RuntimeException(e);
                     }
                     context.response()
                             .putHeader("Content-Type", "application/json")
                             .setStatusCode(200)
-                            .end(output)
-                            ;
-                });
-
-        builder.get("/openapi.yaml")
-                .produces("application/yaml")
-                .enable()
-                .handler(context -> {
-                    var openAPI = IGuiceContext.get(OpenAPI.class);
-                    String output = null;
-                    try
-                    {
-                        output = openApiContext.getOutputYamlMapper()
-                                .writerWithDefaultPrettyPrinter()
-                                .writeValueAsString(openAPI);
-                    }
-                    catch (JacksonException e)
-                    {
-                        throw new RuntimeException(e);
-                    }
-                    context.response()
-                            .setStatusCode(200)
                             .end(output);
                 });
+
+        builder.get("/openapi.yaml").produces("application/yaml").enable().handler(context -> {
+            var openAPI = IGuiceContext.get(OpenAPI.class);
+            String output = null;
+            try {
+                output = openApiContext
+                        .getOutputYamlMapper()
+                        .writerWithDefaultPrettyPrinter()
+                        .writeValueAsString(openAPI);
+            } catch (JacksonException e) {
+                throw new RuntimeException(e);
+            }
+            context.response().setStatusCode(200).end(output);
+        });
 
         return builder;
     }

@@ -11,20 +11,27 @@ import java.util.Map;
 
 @Path("/provider")
 @Produces("application/json")
-public class ProviderResource
-{
+public class ProviderResource {
     @GET
     @Operation(summary = "Typed map")
     @ApiResponse(responseCode = "200", content = @Content(schema = @Schema(implementation = MapResponse.class)))
-    public MapResponse get() { throw new AssertionError("Spec generation must not invoke endpoints"); }
+    public MapResponse get() {
+        throw new AssertionError("Spec generation must not invoke endpoints");
+    }
 
     @GET
     @Path("/unannotated")
-    public String unannotated() { throw new AssertionError("Spec generation must not invoke endpoints"); }
+    public String unannotated() {
+        throw new AssertionError("Spec generation must not invoke endpoints");
+    }
 
     @Schema(name = "ProviderMapResponse")
-    public static class MapResponse { public Map<String, MapValue> entries; }
+    public static class MapResponse {
+        public Map<String, MapValue> entries;
+    }
 
     @Schema(name = "ProviderMapValue")
-    public static class MapValue { public String value; }
+    public static class MapValue {
+        public String value;
+    }
 }

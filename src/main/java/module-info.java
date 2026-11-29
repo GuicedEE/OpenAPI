@@ -14,25 +14,30 @@ import com.guicedee.guicedservlets.openapi.implementations.OpenAPIRegistryPostSt
  * implementations through the standard Guice/ServiceLoader facilities.</p>
  */
 module com.guicedee.openapi {
-
-	requires transitive com.guicedee.vertx.web;
-
-	requires static lombok;
+    requires transitive com.guicedee.vertx.web;
+    requires static lombok;
     requires transitive com.guicedee.modules.services.openapi;
-
     requires org.apache.commons.lang3;
     requires io.vertx.web.client;
 
-	exports com.guicedee.guicedservlets.openapi.services;
+    exports com.guicedee.guicedservlets.openapi.services;
 
-	uses com.guicedee.guicedservlets.openapi.services.IGuicedSwaggerConfiguration;
-	
-	provides IGuiceScanModuleInclusions with IncludeModuleInScans;
-	provides IGuiceModule with OpenAPIModule;
-	provides com.guicedee.vertx.web.spi.VertxRouterConfigurator with OpenAPIRouter;
-    provides IGuicePostStartup with OpenAPIRegistryPostStartup;
+    uses com.guicedee.guicedservlets.openapi.services.IGuicedSwaggerConfiguration;
 
-	opens com.guicedee.guicedservlets.openapi.services to com.google.guice;
-	opens com.guicedee.guicedservlets.openapi.implementations to com.google.guice;
-    exports com.guicedee.guicedservlets.openapi.implementations to guiced.openapi.tests;
+    provides IGuiceScanModuleInclusions with
+            IncludeModuleInScans;
+    provides IGuiceModule with
+            OpenAPIModule;
+    provides com.guicedee.vertx.web.spi.VertxRouterConfigurator with
+            OpenAPIRouter;
+    provides IGuicePostStartup with
+            OpenAPIRegistryPostStartup;
+
+    opens com.guicedee.guicedservlets.openapi.services to
+            com.google.guice;
+    opens com.guicedee.guicedservlets.openapi.implementations to
+            com.google.guice;
+
+    exports com.guicedee.guicedservlets.openapi.implementations to
+            guiced.openapi.tests;
 }

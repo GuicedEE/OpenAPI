@@ -20,22 +20,18 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /** Exercises the official REST reader and Jackson 3 schema codecs in the named wrapper. */
-class SwaggerCore3CompatibilityTest
-{
+class SwaggerCore3CompatibilityTest {
     @Test
-    void jsonPreservesResponseReferencesAndMapSchemas()
-    {
+    void jsonPreservesResponseReferencesAndMapSchemas() {
         assertRoundTrip(Json31.mapper());
     }
 
     @Test
-    void yamlPreservesResponseReferencesAndMapSchemas()
-    {
+    void yamlPreservesResponseReferencesAndMapSchemas() {
         assertRoundTrip(Yaml31.mapper());
     }
 
-    private void assertRoundTrip(ObjectMapper mapper)
-    {
+    private void assertRoundTrip(ObjectMapper mapper) {
         SwaggerConfiguration configuration = new SwaggerConfiguration();
         configuration.setOpenAPI31(true);
         configuration.setReadAllResources(true);
@@ -46,35 +42,39 @@ class SwaggerCore3CompatibilityTest
         OpenAPI decoded = mapper.readValue(encoded, OpenAPI.class);
         // Inspect through Swagger's JSON codec so both JSON and YAML exercise the same contract.
         var json = Json31.mapper().readTree(Json31.mapper().writeValueAsString(decoded));
-        assertEquals("#/components/schemas/MapResponse",
-                json.at("/paths/~1swagger-compatibility/get/responses/200/content/application~1json/schema/$ref").asText());
-        assertEquals("#/components/schemas/MapValue",
-                json.at("/components/schemas/MapResponse/properties/entries/additionalProperties/$ref").asText());
-        assertEquals("string", json.at("/components/schemas/MapValue/properties/value/type").asText());
+        assertEquals(
+                "#/components/schemas/MapResponse",
+                json.at("/paths/~1swagger-compatibility/get/responses/200/content/application~1json/schema/$ref")
+                        .asText());
+        assertEquals(
+                "#/components/schemas/MapValue",
+                json.at("/components/schemas/MapResponse/properties/entries/additionalProperties/$ref")
+                        .asText());
+        assertEquals(
+                "string",
+                json.at("/components/schemas/MapValue/properties/value/type").asText());
     }
 
     @Path("/swagger-compatibility")
-    public static class MapResource
-    {
+    public static class MapResource {
         @GET
         @Produces("application/json")
-        @ApiResponse(responseCode = "200", description = "Typed map",
+        @ApiResponse(
+                responseCode = "200",
+                description = "Typed map",
                 content = @Content(schema = @Schema(implementation = MapResponse.class)))
-        public MapResponse get()
-        {
+        public MapResponse get() {
             return new MapResponse();
         }
     }
 
     @Schema(name = "MapResponse")
-    public static class MapResponse
-    {
+    public static class MapResponse {
         public Map<String, MapValue> entries;
     }
 
     @Schema(name = "MapValue")
-    public static class MapValue
-    {
+    public static class MapValue {
         public String value;
     }
 }
