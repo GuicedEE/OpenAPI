@@ -34,7 +34,7 @@ evidence and existing limitations.
 <summary>Gradle (Kotlin DSL)</summary>
 
 ```kotlin
-implementation("guiced.net:openapi:2.6.0")
+implementation("guiced.net:openapi:2.7.0-SNAPSHOT")
 ```
 </details>
 
