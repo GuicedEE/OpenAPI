@@ -2,6 +2,7 @@ package com.jwebmp.guiced.openapi.tests;
 
 import com.guicedee.client.IGuiceContext;
 import com.guicedee.guicedservlets.openapi.implementations.GuicedOpenApiScanner;
+import com.guicedee.guicedservlets.openapi.implementations.OpenAPIRouter;
 import io.swagger.v3.core.util.Json31;
 import io.swagger.v3.core.util.Yaml31;
 import io.swagger.v3.oas.integration.SwaggerConfiguration;
@@ -33,6 +34,7 @@ public class RestEasyModuleTest {
         guiceContext.inject();
         guiceContext.getLoadingFinished().toCompletionStage().toCompletableFuture().get(15, TimeUnit.SECONDS);
         assertConfiguredPackageDiscovery();
+        assertEquals(Integer.MIN_VALUE + 80, new OpenAPIRouter().sortOrder());
 
         // Do stuff
         HttpClient client = HttpClient.newBuilder()
@@ -69,6 +71,19 @@ public class RestEasyModuleTest {
         OpenAPI yamlSpec = Yaml31.mapper().readValue(response.body().toString(), OpenAPI.class);
         assertEquals(jsonSpec.getOpenapi(), yamlSpec.getOpenapi());
         assertEquals(Json31.mapper().valueToTree(jsonSpec), Json31.mapper().valueToTree(yamlSpec));
+
+        var jsonRoute = URI.create("http://localhost:8080/openapi.json");
+        for (String accept : new String[] {"application/json", "text/json"}) {
+            var request = HttpRequest.newBuilder(jsonRoute).header("Accept", accept)
+                    .timeout(Duration.ofSeconds(5)).build();
+            var json = client.send(request, HttpResponse.BodyHandlers.ofString());
+            assertEquals(200, json.statusCode(), accept);
+            assertEquals("application/json", json.headers().firstValue("Content-Type").orElseThrow());
+            assertEquals(Json31.mapper().valueToTree(jsonSpec), Json31.mapper().readTree(json.body()));
+        }
+        var unsupported = HttpRequest.newBuilder(jsonRoute).header("Accept", "application/xml")
+                .timeout(Duration.ofSeconds(5)).build();
+        assertEquals(406, client.send(unsupported, HttpResponse.BodyHandlers.discarding()).statusCode());
 
         OpenAPI model = IGuiceContext.get(OpenAPI.class);
         var previousExtensions = model.getExtensions();

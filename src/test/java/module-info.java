@@ -1,5 +1,7 @@
 import com.guicedee.client.services.lifecycle.IGuiceModule;
+import com.guicedee.client.services.IGuiceDiscovery;
 import com.jwebmp.guiced.openapi.tests.RestTestBinding;
+import com.jwebmp.guiced.openapi.tests.ScannerDiscovery;
 
 module guiced.openapi.tests {
     requires com.guicedee.openapi;
@@ -18,6 +20,8 @@ module guiced.openapi.tests {
 
     provides IGuiceModule with
             RestTestBinding;
+    provides IGuiceDiscovery with
+            ScannerDiscovery;
     provides com.guicedee.guicedservlets.openapi.services.IGuicedSwaggerConfiguration with
             com.jwebmp.guiced.openapi.tests.ProviderConfiguration;
 

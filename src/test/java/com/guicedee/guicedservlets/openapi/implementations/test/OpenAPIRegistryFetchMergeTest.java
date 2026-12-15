@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -166,6 +167,42 @@ public class OpenAPIRegistryFetchMergeTest {
             server.close().toCompletionStage().toCompletableFuture().get(5, TimeUnit.SECONDS);
         } finally {
             vertx.close();
+        }
+    }
+
+    @Test
+    void fetchAndMergeKeepsLocalSpecWhenPeerReturnsAnErrorOrInvalidJson() throws Exception {
+        Vertx vertx = Vertx.vertx();
+        WebClient client = WebClient.create(vertx);
+        var lastRequest = new AtomicReference<String>();
+        try {
+            var server = vertx.createHttpServer()
+                    .requestHandler(request -> {
+                        lastRequest.set(request.uri());
+                        if (request.path().equals("/unavailable")) {
+                            // Even a valid specification must be ignored on a non-success response.
+                            request.response().setStatusCode(503).end(REMOTE_SPEC);
+                        } else {
+                            request.response().end("{");
+                        }
+                    })
+                    .listen(0, "127.0.0.1").toCompletionStage().toCompletableFuture().get(10, TimeUnit.SECONDS);
+            var mapper = Json31.mapper();
+            var local = mapper.readValue(REMOTE_SPEC, OpenAPI.class);
+            var original = mapper.valueToTree(local);
+            var startup = new OpenAPIRegistryPostStartup();
+            String origin = "http://127.0.0.1:" + server.actualPort();
+
+            for (String request : new String[] {"/unavailable?version=1", "/"}) {
+                String peerUrl = request.equals("/") ? origin : origin + request;
+                assertTrue(startup.fetchAndMerge(local, client, mapper, "peer", peerUrl)
+                        .await().atMost(Duration.ofSeconds(10)), request);
+                assertEquals(request, lastRequest.get());
+                assertEquals(original, mapper.valueToTree(local), request);
+            }
+        } finally {
+            client.close();
+            vertx.close().toCompletionStage().toCompletableFuture().get(10, TimeUnit.SECONDS);
         }
     }
 

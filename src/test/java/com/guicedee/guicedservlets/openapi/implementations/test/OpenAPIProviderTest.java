@@ -123,12 +123,24 @@ class OpenAPIProviderTest {
         assumeFalse(Files.exists(file), "Do not replace an existing application configuration");
         Files.writeString(
                 file,
-                "{\"openAPI31\":true,\"readAllResources\":false,\"openAPI\":{\"info\":{\"title\":\"File metadata\",\"version\":\"1\"}}}",
+                """
+                {
+                  "openAPI31": true,
+                  "readAllResources": false,
+                  "convertToOpenAPI31": false,
+                  "alwaysResolveAppPath": false,
+                  "prettyPrint": false,
+                  "openAPI": {"info": {"title": "File metadata", "version": "1"}}
+                }
+                """,
                 StandardOpenOption.CREATE_NEW);
         try {
             assertEquals(file.toString(), OpenAPIProvider.locateDefaultConfiguration().orElseThrow());
             ProviderConfiguration.contribution = c -> {
                 assertEquals("File metadata", c.getOpenAPI().getInfo().getTitle());
+                assertEquals(Boolean.FALSE, c.isConvertToOpenAPI31());
+                assertEquals(Boolean.FALSE, c.isAlwaysResolveAppPath());
+                assertEquals(Boolean.FALSE, c.isPrettyPrint());
                 c.getOpenAPI().getInfo().setTitle("SPI override");
                 return resources((SwaggerConfiguration) c);
             };
@@ -136,6 +148,21 @@ class OpenAPIProviderTest {
             assertEquals("SPI override", model.getInfo().getTitle());
             assertEquals("3.1.0", model.getOpenapi());
             assertNull(model.getPaths().get("/provider/unannotated"));
+        } finally {
+            Files.delete(file);
+        }
+    }
+
+    @Test
+    void nullFileConfigurationFailsBeforeTheSpi() throws Exception {
+        Path file = Path.of("openapi-configuration.json");
+        assumeFalse(Files.exists(file), "Do not replace an existing application configuration");
+        Files.writeString(file, "null", StandardOpenOption.CREATE_NEW);
+        try {
+            ProviderConfiguration.contribution = c -> fail("Invalid file should prevent SPI configuration");
+            var failure = assertThrows(IllegalStateException.class, OpenAPIProvider::new);
+            assertTrue(failure.getMessage().startsWith("Invalid OpenAPI configuration"));
+            assertTrue(failure.getMessage().contains(file.toString()));
         } finally {
             Files.delete(file);
         }
