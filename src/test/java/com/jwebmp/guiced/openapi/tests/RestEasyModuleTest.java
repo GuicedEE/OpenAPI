@@ -1,8 +1,10 @@
 package com.jwebmp.guiced.openapi.tests;
 
 import com.guicedee.client.IGuiceContext;
+import com.guicedee.guicedservlets.openapi.implementations.GuicedOpenApiScanner;
 import io.swagger.v3.core.util.Json31;
 import io.swagger.v3.core.util.Yaml31;
+import io.swagger.v3.oas.integration.SwaggerConfiguration;
 import io.swagger.v3.oas.models.OpenAPI;
 import org.junit.jupiter.api.Test;
 
@@ -12,8 +14,12 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.time.temporal.ChronoUnit;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
 public class RestEasyModuleTest {
@@ -22,7 +28,11 @@ public class RestEasyModuleTest {
     public void configureServlets() throws Exception {
 
         System.out.println("Starting...");
-        IGuiceContext.instance().inject();
+        IGuiceContext.registerModule(RestEasyModuleTest.class);
+        var guiceContext = IGuiceContext.instance();
+        guiceContext.inject();
+        guiceContext.getLoadingFinished().toCompletionStage().toCompletableFuture().get(15, TimeUnit.SECONDS);
+        assertConfiguredPackageDiscovery();
 
         // Do stuff
         HttpClient client = HttpClient.newBuilder()
@@ -60,7 +70,38 @@ public class RestEasyModuleTest {
         assertEquals(jsonSpec.getOpenapi(), yamlSpec.getOpenapi());
         assertEquals(Json31.mapper().valueToTree(jsonSpec), Json31.mapper().valueToTree(yamlSpec));
 
-        // undertow.stop();
+        OpenAPI model = IGuiceContext.get(OpenAPI.class);
+        var previousExtensions = model.getExtensions();
+        model.setExtensions(Map.of("x-broken", new BrokenExtension()));
+        try {
+            for (String path : new String[] {"/openapi.json", "/openapi.yaml"}) {
+                var request = HttpRequest.newBuilder(URI.create("http://localhost:8080" + path))
+                        .timeout(Duration.ofSeconds(5))
+                        .build();
+                assertEquals(500, client.send(request, HttpResponse.BodyHandlers.discarding()).statusCode(), path);
+            }
+        } finally {
+            model.setExtensions(previousExtensions);
+        }
+    }
+
+    private static void assertConfiguredPackageDiscovery() {
+        var scanner = new GuicedOpenApiScanner();
+        var configuration = new SwaggerConfiguration();
+        String prefix = "com.jwebmp.guiced.openapi";
+        configuration.setResourcePackages(Set.of(prefix));
+        scanner.setConfiguration(configuration);
+
+        Set<Class<?>> resources = scanner.classes();
+
+        assertTrue(resources.contains(ProviderResource.class));
+        assertTrue(resources.stream().allMatch(resource -> resource.getPackageName().startsWith(prefix)));
+    }
+
+    public static class BrokenExtension {
+        public String getValue() {
+            throw new IllegalStateException("Cannot serialize this extension");
+        }
     }
 
     public static void main(String[] args) throws Exception {

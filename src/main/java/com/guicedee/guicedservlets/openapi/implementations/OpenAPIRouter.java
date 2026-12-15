@@ -1,6 +1,5 @@
 package com.guicedee.guicedservlets.openapi.implementations;
 
-import tools.jackson.core.JacksonException;
 import com.guicedee.client.IGuiceContext;
 import com.guicedee.vertx.web.spi.VertxRouterConfigurator;
 import io.swagger.v3.oas.integration.OpenApiContextLocator;
@@ -38,15 +37,9 @@ public class OpenAPIRouter implements VertxRouterConfigurator<OpenAPIRouter> {
                 .enable()
                 .handler(context -> {
                     var openAPI = IGuiceContext.get(OpenAPI.class);
-                    String output = null;
-                    try {
-                        output = openApiContext
-                                .getOutputJsonMapper()
-                                .writerWithDefaultPrettyPrinter()
-                                .writeValueAsString(openAPI);
-                    } catch (JacksonException e) {
-                        throw new RuntimeException(e);
-                    }
+                    String output = openApiContext.getOutputJsonMapper()
+                            .writerWithDefaultPrettyPrinter()
+                            .writeValueAsString(openAPI);
                     context.response()
                             .putHeader("Content-Type", "application/json")
                             .setStatusCode(200)
@@ -55,15 +48,9 @@ public class OpenAPIRouter implements VertxRouterConfigurator<OpenAPIRouter> {
 
         builder.get("/openapi.yaml").produces("application/yaml").enable().handler(context -> {
             var openAPI = IGuiceContext.get(OpenAPI.class);
-            String output = null;
-            try {
-                output = openApiContext
-                        .getOutputYamlMapper()
-                        .writerWithDefaultPrettyPrinter()
-                        .writeValueAsString(openAPI);
-            } catch (JacksonException e) {
-                throw new RuntimeException(e);
-            }
+            String output = openApiContext.getOutputYamlMapper()
+                    .writerWithDefaultPrettyPrinter()
+                    .writeValueAsString(openAPI);
             context.response().setStatusCode(200).end(output);
         });
 

@@ -4,6 +4,7 @@ import com.guicedee.guicedservlets.openapi.implementations.OpenAPIProvider;
 import com.jwebmp.guiced.openapi.tests.ProviderConfiguration;
 import com.jwebmp.guiced.openapi.tests.ProviderResource;
 import com.jwebmp.guiced.openapi.tests.ProviderMapperProcessor;
+import io.swagger.v3.oas.integration.OpenApiConfigurationException;
 import io.swagger.v3.oas.integration.OpenApiContextLocator;
 import io.swagger.v3.oas.integration.SwaggerConfiguration;
 import io.swagger.v3.oas.models.OpenAPI;
@@ -125,6 +126,7 @@ class OpenAPIProviderTest {
                 "{\"openAPI31\":true,\"readAllResources\":false,\"openAPI\":{\"info\":{\"title\":\"File metadata\",\"version\":\"1\"}}}",
                 StandardOpenOption.CREATE_NEW);
         try {
+            assertEquals(file.toString(), OpenAPIProvider.locateDefaultConfiguration().orElseThrow());
             ProviderConfiguration.contribution = c -> {
                 assertEquals("File metadata", c.getOpenAPI().getInfo().getTitle());
                 c.getOpenAPI().getInfo().setTitle("SPI override");
@@ -137,6 +139,16 @@ class OpenAPIProviderTest {
         } finally {
             Files.delete(file);
         }
+    }
+
+    @Test
+    void contextInitializationFailureRetainsCause() {
+        ProviderConfiguration.contribution = c -> resources((SwaggerConfiguration) c)
+                .objectMapperProcessorClass("example.MissingMapperProcessor");
+
+        var failure = assertThrows(IllegalStateException.class, OpenAPIProvider::new);
+        assertEquals("Cannot initialize the OpenAPI context", failure.getMessage());
+        assertInstanceOf(OpenApiConfigurationException.class, failure.getCause());
     }
 
     @Test

@@ -14,6 +14,8 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 /**
  * OpenAPI scanner that uses registered discovery metadata and optional ClassGraph scanning to discover
@@ -24,6 +26,8 @@ import java.util.Set;
  */
 @Log4j2
 public class GuicedOpenApiScanner implements OpenApiScanner {
+    private static final String REST_PATH = "jakarta.ws.rs.Path";
+    private static final String APPLICATION_PATH = "jakarta.ws.rs.ApplicationPath";
 
     /**
      * Packages that are excluded from scanning when all packages are allowed.
@@ -63,76 +67,66 @@ public class GuicedOpenApiScanner implements OpenApiScanner {
      */
     @Override
     public Set<Class<?>> classes() {
-        Set<String> acceptablePackages = new HashSet<>();
-
-        Set<Class<?>> output = new HashSet<>();
-
-        boolean allowAllPackages = false;
-
-        // if classes are passed, use them
-        if (openApiConfiguration.getResourceClasses() != null
-                && !openApiConfiguration.getResourceClasses().isEmpty()) {
-            for (String className : openApiConfiguration.getResourceClasses()) {
-                if (!isIgnored(className)) {
-                    try {
-                        output.add(Class.forName(className));
-                    } catch (ClassNotFoundException e) {
-                        log.warn("error loading class from resourceClasses: " + e.getMessage(), e);
-                    }
-                }
-            }
-            return output;
+        Set<String> resourceClasses = openApiConfiguration.getResourceClasses();
+        if (resourceClasses != null && !resourceClasses.isEmpty()) {
+            return loadConfiguredClasses(resourceClasses);
         }
 
-        if (openApiConfiguration.getResourcePackages() != null
-                && !openApiConfiguration.getResourcePackages().isEmpty()) {
-            for (String pkg : openApiConfiguration.getResourcePackages()) {
-                if (!isIgnored(pkg)) {
-                    acceptablePackages.add(pkg);
-                    //  graph.whitelistPackages(pkg);
-                }
+        Predicate<String> acceptsPackage = packageFilter(openApiConfiguration.getResourcePackages());
+        return discoverClasses().stream()
+                .filter(candidate -> acceptsPackage.test(candidate.getPackageName()))
+                .collect(Collectors.toCollection(HashSet::new));
+    }
+
+    private Set<Class<?>> loadConfiguredClasses(Set<String> resourceClasses) {
+        Set<Class<?>> classes = new HashSet<>();
+        for (String className : resourceClasses) {
+            if (isIgnored(className)) {
+                continue;
             }
-        } else {
-            allowAllPackages = true;
+            try {
+                classes.add(Class.forName(className));
+            } catch (ClassNotFoundException e) {
+                log.warn("Could not load configured OpenAPI resource class {}", className, e);
+            }
+        }
+        return classes;
+    }
+
+    private Predicate<String> packageFilter(Set<String> resourcePackages) {
+        if (resourcePackages == null || resourcePackages.isEmpty()) {
+            return packageName -> ignored.stream().noneMatch(packageName::startsWith);
         }
 
-        final Set<Class<?>> classes;
-        classes = new HashSet<>(Discovery.annotatedClasses(OpenAPIDefinition.class));
+        var acceptablePackages = resourcePackages.stream().filter(pkg -> !isIgnored(pkg)).toList();
+        return packageName -> acceptablePackages.stream().anyMatch(packageName::startsWith);
+    }
+
+    private Set<Class<?>> discoverClasses() {
+        Set<Class<?>> classes = new HashSet<>(Discovery.annotatedClasses(OpenAPIDefinition.class));
         classes.addAll(Discovery.annotatedClasses(Webhooks.class));
-        // Keep Jakarta REST optional: inspect annotation names without linking its API.
         for (Class<?> registered : Discovery.registeredClasses()) {
-            for (var annotation : registered.getAnnotations()) {
-                String name = annotation.annotationType().getName();
-                if (name.equals("jakarta.ws.rs.Path") || name.equals("jakarta.ws.rs.ApplicationPath")) {
-                    classes.add(registered);
-                    break;
-                }
+            if (hasRestAnnotation(registered)) {
+                classes.add(registered);
             }
         }
         if (!Discovery.isSpiOnly()) {
             var scan = Discovery.scanResult();
-            classes.addAll(ClassLoading.loadClasses(scan.getClassesWithAnnotation("jakarta.ws.rs.Path")));
-            classes.addAll(ClassLoading.loadClasses(scan.getClassesWithAnnotation("jakarta.ws.rs.ApplicationPath")));
+            classes.addAll(ClassLoading.loadClasses(scan.getClassesWithAnnotation(REST_PATH)));
+            classes.addAll(ClassLoading.loadClasses(scan.getClassesWithAnnotation(APPLICATION_PATH)));
         }
-        nextclass:
-        for (Class<?> cls : classes) {
-            if (allowAllPackages) {
-                for (String s : ignored) {
-                    if (cls.getPackage().getName().startsWith(s)) {
-                        continue nextclass;
-                    }
-                }
-                output.add(cls);
-            } else {
-                for (String pkg : acceptablePackages) {
-                    if (cls.getPackage().getName().startsWith(pkg)) {
-                        output.add(cls);
-                    }
-                }
+        return classes;
+    }
+
+    private static boolean hasRestAnnotation(Class<?> candidate) {
+        // Keep Jakarta REST optional by checking annotation names without linking its API.
+        for (var annotation : candidate.getAnnotations()) {
+            String name = annotation.annotationType().getName();
+            if (REST_PATH.equals(name) || APPLICATION_PATH.equals(name)) {
+                return true;
             }
         }
-
-        return output;
+        return false;
     }
 
     /**
