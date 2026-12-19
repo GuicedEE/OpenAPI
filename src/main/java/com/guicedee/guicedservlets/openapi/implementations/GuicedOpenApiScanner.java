@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.guicedee.guicedservlets.openapi.implementations;
 
 import com.guicedee.client.utils.Discovery;

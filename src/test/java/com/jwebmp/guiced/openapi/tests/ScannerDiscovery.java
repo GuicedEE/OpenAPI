@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.jwebmp.guiced.openapi.tests;
 
 import com.guicedee.client.services.IGuiceDiscovery;
