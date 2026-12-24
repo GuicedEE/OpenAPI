@@ -51,6 +51,7 @@ implementation("com.guicedee:openapi:2.7.0")
 
 - **Zero-config spec generation** — `GuicedOpenApiScanner` uses the ClassGraph scan result to discover `@Path`, `@ApplicationPath`, `@OpenAPIDefinition`, and `@Webhooks` annotated classes automatically
 - **JSON + YAML endpoints** — `OpenAPIRouter` registers `/openapi.json` and `/openapi.yaml` on the Vert.x `RouterConfig` at startup
+- **MicroProfile endpoint** — `GET /openapi` serves YAML by default and JSON when the request's `Accept` header names JSON
 - **OpenAPI 3.1** — spec is generated with `convertToOpenAPI31(true)` by default
 - **SPI customization** — implement `IGuicedSwaggerConfiguration` to modify the `OpenAPIConfiguration` (title, version, servers, resource packages, etc.) before the context initializes
 - **Auto-discovery of config files** — searches classpath and filesystem for `openapi-configuration.yaml`, `openapi-configuration.json`, `openapi.yaml`, `openapi.json`
@@ -88,6 +89,7 @@ That's it. `GuicedOpenApiScanner` discovers `HelloResource`, the `OpenAPIProvide
 ```
 GET http://localhost:8080/openapi.json   → OpenAPI 3.1 JSON
 GET http://localhost:8080/openapi.yaml   → OpenAPI 3.1 YAML
+GET http://localhost:8080/openapi        → OpenAPI 3.1 YAML (JSON with Accept: application/json)
 ```
 
 ## 📐 Architecture

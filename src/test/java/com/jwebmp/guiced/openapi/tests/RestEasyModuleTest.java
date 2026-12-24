@@ -73,6 +73,20 @@ public class RestEasyModuleTest {
         assertEquals(jsonSpec.getOpenapi(), yamlSpec.getOpenapi());
         assertEquals(Json31.mapper().valueToTree(jsonSpec), Json31.mapper().valueToTree(yamlSpec));
 
+        // MicroProfile OpenAPI endpoint: YAML by default, JSON when the client asks for it.
+        var mpDefault = client.send(HttpRequest.newBuilder(URI.create("http://localhost:8080/openapi"))
+                .timeout(Duration.ofSeconds(5)).build(), HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, mpDefault.statusCode(), "/openapi default");
+        assertEquals("application/yaml", mpDefault.headers().firstValue("Content-Type").orElseThrow());
+        assertEquals(Json31.mapper().valueToTree(jsonSpec),
+                Json31.mapper().valueToTree(Yaml31.mapper().readValue(mpDefault.body(), OpenAPI.class)));
+        var mpJson = client.send(HttpRequest.newBuilder(URI.create("http://localhost:8080/openapi"))
+                .header("Accept", "application/json").timeout(Duration.ofSeconds(5)).build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, mpJson.statusCode(), "/openapi json");
+        assertEquals("application/json", mpJson.headers().firstValue("Content-Type").orElseThrow());
+        assertEquals(Json31.mapper().valueToTree(jsonSpec), Json31.mapper().readTree(mpJson.body()));
+
         var jsonRoute = URI.create("http://localhost:8080/openapi.json");
         for (String accept : new String[] {"application/json", "text/json"}) {
             var request = HttpRequest.newBuilder(jsonRoute).header("Accept", accept)
@@ -90,7 +104,7 @@ public class RestEasyModuleTest {
         var previousExtensions = model.getExtensions();
         model.setExtensions(Map.of("x-broken", new BrokenExtension()));
         try {
-            for (String path : new String[] {"/openapi.json", "/openapi.yaml"}) {
+            for (String path : new String[] {"/openapi.json", "/openapi.yaml", "/openapi"}) {
                 var request = HttpRequest.newBuilder(URI.create("http://localhost:8080" + path))
                         .timeout(Duration.ofSeconds(5))
                         .build();

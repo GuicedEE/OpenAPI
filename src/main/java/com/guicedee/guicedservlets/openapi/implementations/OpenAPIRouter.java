@@ -11,7 +11,7 @@ import io.vertx.ext.web.Router;
 /**
  * Vertx router configurator that exposes OpenAPI documents for the application.
  *
- * <p>Registers {@code /openapi.json} and {@code /openapi.yaml} endpoints that
+ * <p>Registers {@code /openapi.json}, {@code /openapi.yaml} and the MicroProfile {@code /openapi} endpoints that
  * serialize the cached {@link OpenAPI} model using the OpenAPI context mappers.</p>
  */
 public class OpenAPIRouter implements VertxRouterConfigurator<OpenAPIRouter> {
@@ -53,6 +53,23 @@ public class OpenAPIRouter implements VertxRouterConfigurator<OpenAPIRouter> {
                     .writerWithDefaultPrettyPrinter()
                     .writeValueAsString(openAPI);
             context.response().setStatusCode(200).end(output);
+        });
+
+        // MicroProfile OpenAPI: /openapi serves YAML unless the client asks for JSON.
+        builder.get("/openapi").handler(context -> {
+            var accept = context.request().getHeader("Accept");
+            var openAPI = IGuiceContext.get(OpenAPI.class);
+            if (accept != null && accept.toLowerCase().contains("json")) {
+                context.response()
+                        .putHeader("Content-Type", "application/json")
+                        .setStatusCode(200)
+                        .end(openApiContext.getOutputJsonMapper().writerWithDefaultPrettyPrinter().writeValueAsString(openAPI));
+            } else {
+                context.response()
+                        .putHeader("Content-Type", "application/yaml")
+                        .setStatusCode(200)
+                        .end(openApiContext.getOutputYamlMapper().writerWithDefaultPrettyPrinter().writeValueAsString(openAPI));
+            }
         });
 
         return builder;
