@@ -52,6 +52,11 @@
             <artifactId>swagger</artifactId>
         </dependency>
         <dependency>
+            <groupId>com.guicedee</groupId>
+            <artifactId>microprofile-openapi</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
             <groupId>commons-io</groupId>
             <artifactId>commons-io</artifactId>
         </dependency>
@@ -68,7 +73,6 @@
         <dependency>
             <groupId>com.guicedee</groupId>
             <artifactId>inject</artifactId>
-            <scope>test</scope>
         </dependency>
     </dependencies>
     <build>

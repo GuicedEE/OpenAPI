@@ -18,6 +18,7 @@ module com.guicedee.openapi {
     requires transitive com.guicedee.vertx.web;
     requires static lombok;
     requires transitive com.guicedee.modules.services.openapi;
+    requires transitive com.guicedee.microprofile.openapi;
     requires org.apache.commons.lang3;
     requires io.vertx.web.client;
 

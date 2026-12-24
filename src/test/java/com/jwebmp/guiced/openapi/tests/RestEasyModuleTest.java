@@ -73,19 +73,22 @@ public class RestEasyModuleTest {
         assertEquals(jsonSpec.getOpenapi(), yamlSpec.getOpenapi());
         assertEquals(Json31.mapper().valueToTree(jsonSpec), Json31.mapper().valueToTree(yamlSpec));
 
-        // MicroProfile OpenAPI endpoint: YAML by default, JSON when the client asks for it.
+        // MicroProfile OpenAPI endpoint: the document generated from the MicroProfile annotations, YAML by default
+        // and JSON when the client asks for it.
         var mpDefault = client.send(HttpRequest.newBuilder(URI.create("http://localhost:8080/openapi"))
                 .timeout(Duration.ofSeconds(5)).build(), HttpResponse.BodyHandlers.ofString());
         assertEquals(200, mpDefault.statusCode(), "/openapi default");
         assertEquals("application/yaml", mpDefault.headers().firstValue("Content-Type").orElseThrow());
-        assertEquals(Json31.mapper().valueToTree(jsonSpec),
-                Json31.mapper().valueToTree(Yaml31.mapper().readValue(mpDefault.body(), OpenAPI.class)));
+        assertTrue(mpDefault.body().contains("openapi: 3."), mpDefault.body());
         var mpJson = client.send(HttpRequest.newBuilder(URI.create("http://localhost:8080/openapi"))
                 .header("Accept", "application/json").timeout(Duration.ofSeconds(5)).build(),
                 HttpResponse.BodyHandlers.ofString());
         assertEquals(200, mpJson.statusCode(), "/openapi json");
         assertEquals("application/json", mpJson.headers().firstValue("Content-Type").orElseThrow());
-        assertEquals(Json31.mapper().valueToTree(jsonSpec), Json31.mapper().readTree(mpJson.body()));
+        assertEquals(Yaml31.mapper().readTree(mpDefault.body()), Json31.mapper().readTree(mpJson.body()));
+        var mpFormat = client.send(HttpRequest.newBuilder(URI.create("http://localhost:8080/openapi?format=JSON"))
+                .timeout(Duration.ofSeconds(5)).build(), HttpResponse.BodyHandlers.ofString());
+        assertEquals("application/json", mpFormat.headers().firstValue("Content-Type").orElseThrow());
 
         var jsonRoute = URI.create("http://localhost:8080/openapi.json");
         for (String accept : new String[] {"application/json", "text/json"}) {
@@ -104,7 +107,7 @@ public class RestEasyModuleTest {
         var previousExtensions = model.getExtensions();
         model.setExtensions(Map.of("x-broken", new BrokenExtension()));
         try {
-            for (String path : new String[] {"/openapi.json", "/openapi.yaml", "/openapi"}) {
+            for (String path : new String[] {"/openapi.json", "/openapi.yaml"}) {
                 var request = HttpRequest.newBuilder(URI.create("http://localhost:8080" + path))
                         .timeout(Duration.ofSeconds(5))
                         .build();

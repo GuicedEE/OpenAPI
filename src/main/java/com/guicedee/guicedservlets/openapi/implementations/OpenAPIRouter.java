@@ -2,6 +2,7 @@
 package com.guicedee.guicedservlets.openapi.implementations;
 
 import com.guicedee.client.IGuiceContext;
+import com.guicedee.microprofile.openapi.MicroProfileOpenApi;
 import com.guicedee.vertx.web.spi.VertxRouterConfigurator;
 import io.swagger.v3.oas.integration.OpenApiContextLocator;
 import io.swagger.v3.oas.integration.api.OpenApiContext;
@@ -11,8 +12,9 @@ import io.vertx.ext.web.Router;
 /**
  * Vertx router configurator that exposes OpenAPI documents for the application.
  *
- * <p>Registers {@code /openapi.json}, {@code /openapi.yaml} and the MicroProfile {@code /openapi} endpoints that
- * serialize the cached {@link OpenAPI} model using the OpenAPI context mappers.</p>
+ * <p>Registers {@code /openapi.json} and {@code /openapi.yaml}, which serialize the cached Swagger {@link OpenAPI} model,
+ * and the MicroProfile {@code /openapi} endpoint, which serves the document that {@code com.guicedee.microprofile.openapi}
+ * generates from the MicroProfile OpenAPI annotations.</p>
  */
 public class OpenAPIRouter implements VertxRouterConfigurator<OpenAPIRouter> {
     @Override
@@ -55,20 +57,23 @@ public class OpenAPIRouter implements VertxRouterConfigurator<OpenAPIRouter> {
             context.response().setStatusCode(200).end(output);
         });
 
-        // MicroProfile OpenAPI: /openapi serves YAML unless the client asks for JSON.
+        // MicroProfile OpenAPI: /openapi serves the model generated from the MicroProfile OpenAPI annotations, as YAML
+        // unless the client asks for JSON through the Accept header or the format parameter.
         builder.get("/openapi").handler(context -> {
             var accept = context.request().getHeader("Accept");
-            var openAPI = IGuiceContext.get(OpenAPI.class);
-            if (accept != null && accept.toLowerCase().contains("json")) {
+            var format = context.request().getParam("format");
+            boolean json = format != null ? "JSON".equalsIgnoreCase(format)
+                    : accept != null && accept.toLowerCase().contains("json");
+            if (json) {
                 context.response()
                         .putHeader("Content-Type", "application/json")
                         .setStatusCode(200)
-                        .end(openApiContext.getOutputJsonMapper().writerWithDefaultPrettyPrinter().writeValueAsString(openAPI));
+                        .end(MicroProfileOpenApi.json());
             } else {
                 context.response()
                         .putHeader("Content-Type", "application/yaml")
                         .setStatusCode(200)
-                        .end(openApiContext.getOutputYamlMapper().writerWithDefaultPrettyPrinter().writeValueAsString(openAPI));
+                        .end(MicroProfileOpenApi.yaml());
             }
         });
 

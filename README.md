@@ -51,7 +51,7 @@ implementation("com.guicedee:openapi:2.7.0")
 
 - **Zero-config spec generation** — `GuicedOpenApiScanner` uses the ClassGraph scan result to discover `@Path`, `@ApplicationPath`, `@OpenAPIDefinition`, and `@Webhooks` annotated classes automatically
 - **JSON + YAML endpoints** — `OpenAPIRouter` registers `/openapi.json` and `/openapi.yaml` on the Vert.x `RouterConfig` at startup
-- **MicroProfile endpoint** — `GET /openapi` serves YAML by default and JSON when the request's `Accept` header names JSON
+- **MicroProfile endpoint** — `GET /openapi` serves the document that [`microprofile-openapi`](https://github.com/GuicedEE/microprofile-openapi) generates from the MicroProfile OpenAPI annotations (`org.eclipse.microprofile.openapi.annotations.*`), the static `META-INF/openapi.(yaml|yml|json)` file, any `OASModelReader`/`OASFilter` and the `mp.openapi.*` configuration. It answers YAML by default and JSON when the `Accept` header names JSON or `?format=JSON` is given. `/openapi.json` and `/openapi.yaml` keep serving the Swagger-annotation model
 - **OpenAPI 3.1** — spec is generated with `convertToOpenAPI31(true)` by default
 - **SPI customization** — implement `IGuicedSwaggerConfiguration` to modify the `OpenAPIConfiguration` (title, version, servers, resource packages, etc.) before the context initializes
 - **Auto-discovery of config files** — searches classpath and filesystem for `openapi-configuration.yaml`, `openapi-configuration.json`, `openapi.yaml`, `openapi.json`
