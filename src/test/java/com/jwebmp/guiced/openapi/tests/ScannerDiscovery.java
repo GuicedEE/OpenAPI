@@ -10,7 +10,8 @@ import java.util.List;
 public final class ScannerDiscovery implements IGuiceDiscovery<ScannerDiscovery> {
     @Override
     public Collection<Class<?>> classes() {
-        return List.of(ProviderResource.class, ApplicationResource.class, ScannerDiscovery.class);
+        return List.of(ProviderResource.class, ApplicationResource.class, ScannerDiscovery.class,
+                MicroProfileApplication.class);
     }
 
     @ApplicationPath("/")

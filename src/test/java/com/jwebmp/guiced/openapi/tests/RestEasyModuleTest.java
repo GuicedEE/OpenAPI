@@ -21,6 +21,7 @@ import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
@@ -30,6 +31,9 @@ public class RestEasyModuleTest {
     public void configureServlets() throws Exception {
 
         System.out.println("Starting...");
+        // This test covers the Swagger-annotation model, so select it explicitly: microprofile-openapi is on the test
+        // module path and would otherwise be selected.
+        System.setProperty("guicedee.openapi.model", "swagger");
         IGuiceContext.registerModule(RestEasyModuleTest.class);
         var guiceContext = IGuiceContext.instance();
         guiceContext.inject();
@@ -73,22 +77,23 @@ public class RestEasyModuleTest {
         assertEquals(jsonSpec.getOpenapi(), yamlSpec.getOpenapi());
         assertEquals(Json31.mapper().valueToTree(jsonSpec), Json31.mapper().valueToTree(yamlSpec));
 
-        // MicroProfile OpenAPI endpoint: the document generated from the MicroProfile annotations, YAML by default
-        // and JSON when the client asks for it.
-        var mpDefault = client.send(HttpRequest.newBuilder(URI.create("http://localhost:8080/openapi"))
+        // /openapi serves the same (Swagger) model as /openapi.json and /openapi.yaml: YAML by default, JSON when the
+        // client asks for it. The MicroProfile model is not merged in; see OpenApiModelEndpointsTest.
+        var defaultRoute = client.send(HttpRequest.newBuilder(URI.create("http://localhost:8080/openapi"))
                 .timeout(Duration.ofSeconds(5)).build(), HttpResponse.BodyHandlers.ofString());
-        assertEquals(200, mpDefault.statusCode(), "/openapi default");
-        assertEquals("application/yaml", mpDefault.headers().firstValue("Content-Type").orElseThrow());
-        assertTrue(mpDefault.body().contains("openapi: 3."), mpDefault.body());
-        var mpJson = client.send(HttpRequest.newBuilder(URI.create("http://localhost:8080/openapi"))
+        assertEquals(200, defaultRoute.statusCode(), "/openapi default");
+        assertEquals("application/yaml", defaultRoute.headers().firstValue("Content-Type").orElseThrow());
+        assertEquals(Yaml31.mapper().readTree(response.body().toString()), Yaml31.mapper().readTree(defaultRoute.body()));
+        assertFalse(defaultRoute.body().contains(MicroProfileApplication.TITLE), defaultRoute.body());
+        var jsonByAccept = client.send(HttpRequest.newBuilder(URI.create("http://localhost:8080/openapi"))
                 .header("Accept", "application/json").timeout(Duration.ofSeconds(5)).build(),
                 HttpResponse.BodyHandlers.ofString());
-        assertEquals(200, mpJson.statusCode(), "/openapi json");
-        assertEquals("application/json", mpJson.headers().firstValue("Content-Type").orElseThrow());
-        assertEquals(Yaml31.mapper().readTree(mpDefault.body()), Json31.mapper().readTree(mpJson.body()));
-        var mpFormat = client.send(HttpRequest.newBuilder(URI.create("http://localhost:8080/openapi?format=JSON"))
+        assertEquals(200, jsonByAccept.statusCode(), "/openapi json");
+        assertEquals("application/json", jsonByAccept.headers().firstValue("Content-Type").orElseThrow());
+        assertEquals(Json31.mapper().valueToTree(jsonSpec), Json31.mapper().readTree(jsonByAccept.body()));
+        var jsonByFormat = client.send(HttpRequest.newBuilder(URI.create("http://localhost:8080/openapi?format=JSON"))
                 .timeout(Duration.ofSeconds(5)).build(), HttpResponse.BodyHandlers.ofString());
-        assertEquals("application/json", mpFormat.headers().firstValue("Content-Type").orElseThrow());
+        assertEquals("application/json", jsonByFormat.headers().firstValue("Content-Type").orElseThrow());
 
         var jsonRoute = URI.create("http://localhost:8080/openapi.json");
         for (String accept : new String[] {"application/json", "text/json"}) {

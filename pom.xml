@@ -52,9 +52,11 @@
             <artifactId>swagger</artifactId>
         </dependency>
         <dependency>
+            <!-- Optional: present selects the MicroProfile OpenAPI model for the routes, absent keeps the Swagger model. -->
             <groupId>com.guicedee</groupId>
             <artifactId>microprofile-openapi</artifactId>
             <version>${project.version}</version>
+            <optional>true</optional>
         </dependency>
         <dependency>
             <groupId>commons-io</groupId>

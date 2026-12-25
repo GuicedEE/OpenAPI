@@ -69,9 +69,12 @@ class OpenApiResetTest {
     @Test
     void publishedModelAndListenerDoNotSurviveDestroy() throws Exception {
         Map<String, String> previous = new HashMap<>();
-        for (String key : new String[] {"HTTP_HOST", "HTTP_PORT", "HTTP_ENABLED", "HTTPS_ENABLED", "GUICEDEE_DISCOVERY_MODE"})
+        for (String key : new String[] {"HTTP_HOST", "HTTP_PORT", "HTTP_ENABLED", "HTTPS_ENABLED", "GUICEDEE_DISCOVERY_MODE",
+                "guicedee.openapi.model"})
             previous.put(key, System.getProperty(key));
         System.setProperty("GUICEDEE_DISCOVERY_MODE", "spi");
+        // The Swagger model is under test; microprofile-openapi is on the test module path and would be auto-selected.
+        System.setProperty("guicedee.openapi.model", "swagger");
         System.setProperty("HTTP_HOST", HOST);
         System.setProperty("HTTP_ENABLED", "true");
         System.setProperty("HTTPS_ENABLED", "false");

@@ -6,6 +6,8 @@ import com.jwebmp.guiced.openapi.tests.ScannerDiscovery;
 
 module guiced.openapi.tests {
     requires com.guicedee.openapi;
+    requires com.guicedee.microprofile.openapi;
+    requires org.eclipse.microprofile.openapi;
     requires java.net.http;
     requires org.junit.jupiter.api;
     // requires org.slf4j;

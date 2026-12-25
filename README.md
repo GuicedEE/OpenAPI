@@ -51,7 +51,7 @@ implementation("com.guicedee:openapi:2.7.0")
 
 - **Zero-config spec generation** — `GuicedOpenApiScanner` uses the ClassGraph scan result to discover `@Path`, `@ApplicationPath`, `@OpenAPIDefinition`, and `@Webhooks` annotated classes automatically
 - **JSON + YAML endpoints** — `OpenAPIRouter` registers `/openapi.json` and `/openapi.yaml` on the Vert.x `RouterConfig` at startup
-- **MicroProfile endpoint** — `GET /openapi` serves the document that [`microprofile-openapi`](https://github.com/GuicedEE/microprofile-openapi) generates from the MicroProfile OpenAPI annotations (`org.eclipse.microprofile.openapi.annotations.*`), the static `META-INF/openapi.(yaml|yml|json)` file, any `OASModelReader`/`OASFilter` and the `mp.openapi.*` configuration. It answers YAML by default and JSON when the `Accept` header names JSON or `?format=JSON` is given. `/openapi.json` and `/openapi.yaml` keep serving the Swagger-annotation model
+- **One model, two engines** — `/openapi`, `/openapi.json` and `/openapi.yaml` serve exactly one model, never a merge of both: the Swagger-annotation model (the default) or the document that [`microprofile-openapi`](https://github.com/GuicedEE/microprofile-openapi) generates from the MicroProfile OpenAPI annotations (`org.eclipse.microprofile.openapi.annotations.*`), the static `META-INF/openapi.(yaml|yml|json)` file, any `OASModelReader`/`OASFilter` and the `mp.openapi.*` configuration. See [Choosing the OpenAPI model](#choosing-the-openapi-model)
 - **OpenAPI 3.1** — spec is generated with `convertToOpenAPI31(true)` by default
 - **SPI customization** — implement `IGuicedSwaggerConfiguration` to modify the `OpenAPIConfiguration` (title, version, servers, resource packages, etc.) before the context initializes
 - **Auto-discovery of config files** — searches classpath and filesystem for `openapi-configuration.yaml`, `openapi-configuration.json`, `openapi.yaml`, `openapi.json`
@@ -89,7 +89,40 @@ That's it. `GuicedOpenApiScanner` discovers `HelloResource`, the `OpenAPIProvide
 ```
 GET http://localhost:8080/openapi.json   → OpenAPI 3.1 JSON
 GET http://localhost:8080/openapi.yaml   → OpenAPI 3.1 YAML
-GET http://localhost:8080/openapi        → OpenAPI 3.1 YAML (JSON with Accept: application/json)
+GET http://localhost:8080/openapi        → the same model as YAML (JSON with Accept: application/json or ?format=JSON)
+```
+
+## Choosing the OpenAPI model
+
+`com.guicedee:openapi` can serve two models. It serves **one**, chosen once when the routes are registered at startup, and that model backs all three routes (`/openapi`, `/openapi.json`, `/openapi.yaml`). The models are never merged.
+
+| Model | Generated from | Needs |
+|---|---|---|
+| Swagger | `io.swagger.v3.oas.annotations.*` and the Swagger configuration SPI | nothing extra |
+| MicroProfile | `org.eclipse.microprofile.openapi.annotations.*`, static `META-INF/openapi.*`, `OASModelReader`, `OASFilter`, `mp.openapi.*` | the optional `com.guicedee:microprofile-openapi` dependency |
+
+The rule, in order (`OpenApiModelSelection`):
+
+1. The setting `guicedee.openapi.model` (system property, or the environment variable `GUICEDEE_OPENAPI_MODEL`, or a `.env` entry) is `auto` when it is absent or empty.
+2. `swagger` serves the Swagger model, even if `microprofile-openapi` is present.
+3. `microprofile` serves the MicroProfile model. If `microprofile-openapi` is not on the module path or class path, startup fails with an `IllegalStateException` instead of silently serving the other model.
+4. `auto` serves the MicroProfile model when `microprofile-openapi` is present (the type `com.guicedee.microprofile.openapi.MicroProfileOpenApi` loads) and the Swagger model otherwise.
+5. Any other value fails with an `IllegalArgumentException` naming `auto`, `microprofile` and `swagger`.
+
+`microprofile-openapi` is an optional dependency of this module (`requires static` in `module-info.java`). An application that does not add it keeps serving the Swagger model exactly as before. Adding it, with the setting left at `auto`, switches all three routes to the MicroProfile model; set `guicedee.openapi.model=swagger` to keep serving the Swagger model with the dependency present.
+
+```xml
+<dependency>
+  <groupId>com.guicedee</groupId>
+  <artifactId>microprofile-openapi</artifactId>
+</dependency>
+```
+
+```java
+module my.app {
+    requires com.guicedee.openapi;
+    requires com.guicedee.microprofile.openapi; // present: the MicroProfile model is served
+}
 ```
 
 ## 📐 Architecture
