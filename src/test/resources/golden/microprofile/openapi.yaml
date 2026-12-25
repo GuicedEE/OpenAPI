@@ -1,0 +1,38 @@
+---
+components:
+  schemas:
+    MapResponse:
+      properties:
+        entries:
+          additionalProperties:
+            $ref: "#/components/schemas/MapValue"
+          type: "object"
+      type: "object"
+    MapValue:
+      properties:
+        value:
+          type: "string"
+      type: "object"
+info:
+  title: "MicroProfile Model"
+  version: "9.9"
+openapi: "3.1.0"
+paths:
+  /provider:
+    get:
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MapResponse"
+          description: "OK"
+  /provider/unannotated:
+    get:
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: "string"
+          description: "OK"

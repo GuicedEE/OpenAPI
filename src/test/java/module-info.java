@@ -20,6 +20,7 @@ module guiced.openapi.tests {
     requires io.vertx.core;
     requires io.vertx.web.client;
     requires tools.jackson.databind;
+    requires tools.jackson.dataformat.yaml;
 
     provides IGuiceModule with
             RestTestBinding;

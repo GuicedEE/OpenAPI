@@ -1,0 +1,66 @@
+{
+  "components" : {
+    "schemas" : {
+      "ProviderMapResponse" : {
+        "properties" : {
+          "entries" : {
+            "additionalProperties" : {
+              "$ref" : "#/components/schemas/ProviderMapValue"
+            },
+            "type" : "object"
+          }
+        },
+        "type" : "object"
+      },
+      "ProviderMapValue" : {
+        "properties" : {
+          "value" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      }
+    }
+  },
+  "info" : {
+    "title" : "Swagger Model",
+    "version" : "1"
+  },
+  "openapi" : "3.1.0",
+  "paths" : {
+    "/provider" : {
+      "get" : {
+        "operationId" : "get",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProviderMapResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary" : "Typed map"
+      }
+    },
+    "/provider/unannotated" : {
+      "get" : {
+        "operationId" : "unannotated",
+        "responses" : {
+          "default" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "default response"
+          }
+        }
+      }
+    }
+  }
+}
